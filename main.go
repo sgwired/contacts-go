@@ -2,8 +2,8 @@ package main
 
 import (
 	"bufio"
-	"fmt"
 	"encoding/json"
+	"fmt"
 	"os"
 	"strconv"
 	"strings"
@@ -27,7 +27,6 @@ const contactsFile = "contacts.json"
 
 var contacts []Contact
 
-
 func prompt(label string) string {
 	fmt.Print(label)
 	scanner.Scan()
@@ -35,6 +34,10 @@ func prompt(label string) string {
 }
 
 func listContacts() {
+	if len(contacts) == 0 {
+		fmt.Println("No contacts found")
+		return
+	}
 	for i, contact := range contacts {
 		fmt.Printf("%d. %s\n", i+1, contact.Name)
 	}
@@ -45,12 +48,16 @@ func printContact(number int, contact Contact) {
 }
 
 func addContact() {
-	name := prompt("Name: ")
-	phone := prompt("Phone: ")
-	email := prompt("Email: ")
+	name := strings.TrimSpace(prompt("Name: "))
+	if name == "" {
+		fmt.Println("Name cannot be empty")
+		return
+	}
+	phone := strings.TrimSpace(prompt("Phone: "))
+	email := strings.TrimSpace(prompt("Email: "))
 	contacts = append(contacts, Contact{Name: name, Phone: phone, Email: email})
 	saveContacts()
-	fmt.Println("addd %s.\n", name)
+	fmt.Printf("Added new contact: %s.\n", name)
 }
 
 func pickContact() int {
@@ -80,7 +87,7 @@ func editContact() {
 		contacts[index].Email = email
 	}
 	saveContacts()
-	fmt.Printf("Updatd %s.\n", contacts[index].Name)
+	fmt.Printf("Updated %s.\n", contacts[index].Name)
 }
 
 func deleteContact() {
@@ -99,7 +106,7 @@ func viewContact() {
 	if index == -1 {
 		return
 	}
-  contact := contacts[index]
+	contact := contacts[index]
 	printContact(index, contact)
 }
 
@@ -122,25 +129,28 @@ func searchContacts() {
 }
 
 func loadContacts() []Contact {
-	
+
 	data, err := os.ReadFile(contactsFile)
 	if err != nil {
 		return []Contact{}
 	}
 	var loaded []Contact
-	json.Unmarshal(data, &loaded)
+	err = json.Unmarshal(data, &loaded)
+	if err != nil {
+		fmt.Println("There was a problem loading the contacts.")
+		return []Contact{}
+	}
 	return loaded
-	 
+
 }
 
 func saveContacts() {
-	data, err :=  json.MarshalIndent(contacts, "", " ")
-	err = os.WriteFile("contacts.json", data, 0644)
+	data, err := json.MarshalIndent(contacts, "", " ")
+	err = os.WriteFile(contactsFile, data, 0644)
 	if err != nil {
 		fmt.Println("There was a problem saving the file.")
 	}
 }
-
 
 func main() {
 	contacts = loadContacts()
