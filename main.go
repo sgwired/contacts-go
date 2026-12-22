@@ -3,6 +3,7 @@ package main
 import (
 	"bufio"
 	"fmt"
+	"encoding/json"
 	"os"
 	"strconv"
 	"strings"
@@ -11,16 +12,21 @@ import (
 var scanner = bufio.NewScanner(os.Stdin)
 
 type Contact struct {
-	Name  string
-	Phone string
-	Email string
+	Name  string `json:"name"`
+	Phone string `json:"phone"`
+	Email string `json:"email"`
 }
 
-var contacts = []Contact{
-	{Name: "Ada Lovelace", Phone: "444-1212", Email: "ada@lovelace.com"},
-	{Name: "Grace Hopper", Phone: "555-1212", Email: "grace@hopper.com"},
-	{Name: "Alan Turing", Phone: "454-1212", Email: "alan@turing.com"},
-}
+//var contacts = []Contact{
+//	{Name: "Ada Lovelace", Phone: "444-1212", Email: "ada@lovelace.com"},
+//	{Name: "Grace Hopper", Phone: "555-1212", Email: "grace@hopper.com"},
+//	{Name: "Alan Turing", Phone: "454-1212", Email: "alan@turing.com"},
+//}
+
+const contactsFile = "contacts.json"
+
+var contacts []Contact
+
 
 func prompt(label string) string {
 	fmt.Print(label)
@@ -43,6 +49,7 @@ func addContact() {
 	phone := prompt("Phone: ")
 	email := prompt("Email: ")
 	contacts = append(contacts, Contact{Name: name, Phone: phone, Email: email})
+	saveContacts()
 	fmt.Println("addd %s.\n", name)
 }
 
@@ -72,6 +79,7 @@ func editContact() {
 	if email := prompt(fmt.Sprintf("Email [%s]: ", contacts[index].Email)); email != "" {
 		contacts[index].Email = email
 	}
+	saveContacts()
 	fmt.Printf("Updatd %s.\n", contacts[index].Name)
 }
 
@@ -82,6 +90,7 @@ func deleteContact() {
 	}
 	removed := contacts[index]
 	contacts = append(contacts[:index], contacts[index+1:]...)
+	saveContacts()
 	fmt.Printf("Deleted %s.\n", removed.Name)
 }
 
@@ -112,7 +121,30 @@ func searchContacts() {
 	}
 }
 
+func loadContacts() []Contact {
+	
+	data, err := os.ReadFile(contactsFile)
+	if err != nil {
+		return []Contact{}
+	}
+	var loaded []Contact
+	json.Unmarshal(data, &loaded)
+	return loaded
+	 
+}
+
+func saveContacts() {
+	data, err :=  json.MarshalIndent(contacts, "", " ")
+	err = os.WriteFile("contacts.json", data, 0644)
+	if err != nil {
+		fmt.Println("There was a problem saving the file.")
+	}
+}
+
+
 func main() {
+	contacts = loadContacts()
+
 	for {
 		fmt.Println()
 		fmt.Println("=== Address Book ===")
